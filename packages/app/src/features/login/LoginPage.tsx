@@ -57,7 +57,7 @@ export function LoginPage({ config, onSignIn, onSignUp }: LoginPageProps) {
       <div className="login-card bento-cell">
         <figure className="hero-figure">
           <img
-            src="/assets/images/placeholder.svg"
+            src={`${import.meta.env.BASE_URL}assets/images/placeholder.svg`}
             className="hero-svg"
             alt="Dashboard preview"
             width={640}
