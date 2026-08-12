@@ -18,6 +18,12 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm review
+        env:
+          # The dedicated supabase-integration job below already covers RLS/RPC
+          # checks with a real local stack; pnpm review's bundled supabase-checks
+          # step has no CLI/Docker available here and would otherwise hard-fail
+          # this job on every PR regardless of the actual change under review.
+          REVIEW_SUPABASE: "off"
 
   demo-pages-artifact:
     needs: quality

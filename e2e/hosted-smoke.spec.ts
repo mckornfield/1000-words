@@ -39,6 +39,20 @@ async function expectScreen(page: Page, route: string): Promise<void> {
   }
 }
 
+/**
+ * The hosted deployment can be built in demo mode (VITE_DEMO_LOGIN=true) or
+ * production mode (real Supabase). Root-transport/asset checks below apply
+ * either way. The authenticated deep-link checks need a way in — demo mode
+ * signs in with one click; production mode needs a real Supabase account,
+ * and no CI test credentials are configured for that yet (tracked in the
+ * Lane B roadmap, Phase B8). Those checks detect demo mode at runtime and
+ * skip themselves with a clear reason rather than assuming one mode.
+ */
+async function isDemoModeDeployment(page: Page): Promise<boolean> {
+  await gotoApp(page, "/login");
+  return page.getByText("Demo credentials pre-filled").isVisible().catch(() => false);
+}
+
 test.describe("hosted Pages smoke", () => {
   test.beforeEach(async ({ page }) => watchHostedRuntime(page));
   test.afterEach(async ({ page }) => expectCleanRuntime(page));
@@ -49,7 +63,6 @@ test.describe("hosted Pages smoke", () => {
     await expect(page).toHaveURL(appUrl(page, "/"));
     await expect(page).toHaveTitle(/1000 Words/i);
     await expect(page.getByRole("heading", { name: "Sign In" })).toBeVisible();
-    await expect(page.getByText("Demo credentials pre-filled")).toBeVisible();
 
     const manifest = await request.get(appUrl(page, "/manifest.webmanifest"));
     expect(manifest.status(), "manifest transport").toBe(200);
@@ -57,6 +70,7 @@ test.describe("hosted Pages smoke", () => {
   });
 
   test("demo sign-in reaches and retains the authenticated dashboard route", async ({ page }) => {
+    test.skip(!(await isDemoModeDeployment(page)), "Hosted deployment is not in demo mode — no CI test credentials configured for production auth (Lane B roadmap, Phase B8).");
     await signInDemo(page);
     await expectScreen(page, "/dashboard");
     await page.reload();
@@ -65,6 +79,7 @@ test.describe("hosted Pages smoke", () => {
 
   for (const route of ["/dashboard", "/study/en-es", "/profile/settings"] as const) {
     test(`deep-link transport and SPA recovery are independently verified for ${route}`, async ({ page }) => {
+      test.skip(!(await isDemoModeDeployment(page)), "Hosted deployment is not in demo mode — no CI test credentials configured for production auth (Lane B roadmap, Phase B8).");
       await signInDemo(page);
 
       const directTransport = await gotoApp(page, route);
